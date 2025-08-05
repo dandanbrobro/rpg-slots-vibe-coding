@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Slot Machine RPG: Battle + Gear Shop (3x3, Enemy Left, Shop Right, Log Under Enemy)</title>
+  <style>
+    body { font-family: sans-serif; background: #1a1a1a; color: #eee; margin: 0; }
+    .main-layout {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 32px;
+      width: 100vw;
+      margin: 0 auto;
+    }
+    .battle-area {
+      flex: 1 0 0;
+      max-width: 700px;
+      min-width: 350px;
+      margin-top: 18px;
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 24px;
+    }
+    .enemy-section {
+      min-width: 270px;
+      max-width: 310px;
+      background: #1c1c24;
+      border: 2px solid #444;
+      border-radius: 13px;
+      padding: 14px 10px 10px 10px;
+      margin-top: 12px;
+      text-align: center;
+      box-shadow: 0 0 8px #0006;
+      height: fit-content;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .enemy-img {
+      width: 72px; height: 72px; object-fit: contain; border-radius: 10px; margin-bottom: 7px; background: #222;
+      border: 2px solid #333;
+    }
+    .enemy-data {
+      font-size: 1em;
+      margin-bottom: 4px;
+    }
+    .event-log-container {
+      width: 100%;
+      margin-top: 10px;
+      margin-bottom: 0;
+      display: flex;
+      justify-content: center;
+    }
+    #eventLog {
+      background: #222;
+      color: #eee;
+      border: 2px solid #444;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: left;
+      height: 130px;
+      width: 97%;
+      max-width: 300px;
+      overflow-y: auto;
+      font-size: 0.95em;
+      margin: 0 auto;
+    }
+    #eventLog b { color: #fa0; }
+    .slot-section {
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 320px;
+    }
+    .slots { 
+      display: grid; 
+      grid-template-rows: repeat(3, 1fr); 
+      grid-template-columns: repeat(3, 1fr); 
+      gap: 12px; 
+      justify-content: center; 
+      margin: 20px auto 8px auto; 
+      width: max-content;
+    }
+    .reel {
+      width: 90px; height: 90px;
+      border: 4px solid #444; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      background: #222;
+      box-shadow: 0 0 20px #000 inset;
+      transition: border-color 0.2s;
+      font-size: 1.7em;
+      overflow: hidden;
+      margin: 0;
+    }
+    .reel span {
+      display: block;
+      width: 100%;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+      font-size: 1.35em;
+      line-height: 1;
+    }
+    .reel.spinning { border-color: #fa0; background: #333; }
+    .payline { background: #333; border-color: #fa0 !important; }
+    .wild { color: #7cf4fa; filter: drop-shadow(0 0 8px #7cf4fa); }
+    .stats, .messages, .battle-stats, #gear { margin: 15px; }
+    .btn { padding: 10px 30px; font-size: 1.2em; cursor: pointer; background: #444; color: #fff; border: none; border-radius: 5px; margin: 3px 6px;}
+    .btn:hover { background: #666; }
+    .stat-label { font-weight: bold; }
+    .enemy { color: #ff8080; }
+    .turn-label { font-size: 1.2em; margin: 10px 0 5px 0; }
+    #shop {
+      background: #181822;
+      color: #fff;
+      border: 2px solid #444;
+      border-radius: 10px;
+      width: 320px;
+      margin: 0 auto 16px auto;
+      padding: 16px 14px;
+      text-align: left;
+      font-size: 1em;
+      min-height: 160px;
+      display: block;
+      position: sticky;
+      top: 18px;
+    }
+    #shop h3 { margin-top: 0; }
+    .shop-items-list { display: flex; flex-direction: column; gap: 0; }
+    .shop-item {
+      border-bottom: 1px solid #333;
+      padding: 8px 0;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 14px;
+    }
+    .shop-item:last-child { border-bottom: none; }
+    .shop-img {
+      width: 50px;
+      height: 50px;
+      margin-right: 8px;
+      border-radius: 8px;
+      background: #222;
+      object-fit: contain;
+      border: 1px solid #333;
+      box-shadow: 0 0 8px #0003;
+      display: inline-block;
+      text-align: center;
+      font-size: 2em;
+      line-height: 50px;
+    }
+    .shop-name { font-weight: bold; }
+    #gear {
+      background: #181822;
+      color: #fff;
+      border: 2px solid #444;
+      border-radius: 10px;
+      max-width: 650px;
+      margin: 0 auto 10px auto;
+      padding: 10px 18px;
+      text-align: left;
+      font-size: 0.98em;
+    }
+    #gear h3 { margin-top: 0; }
+    .gear-item { margin-bottom: 6px; }
+    #specialAbility {
+      background: #222;
+      color: #aef9ae;
+      border: 2px solid #4a4;
+      border-radius: 10px;
+      max-width: 650px;
+      margin: 0 auto 10px auto;
+      padding: 10px 18px;
+      font-size: 1.07em;
+      text-align: left;
+    }
+    @media (max-width: 1100px) {
+      .main-layout {
+        flex-direction: column;
+        align-items: center;
+      }
+      .battle-area { flex-direction: column; align-items: center; }
+      .shop-area { min-width: 320px; width: 100%; margin-top: 0; }
+      #shop { position: static; }
+      .enemy-section { margin: 0 auto 8px auto; min-width: 200px; max-width: 350px; }
+      .event-log-container { max-width: 350px; }
+      #eventLog { max-width: 350px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Slot Machine RPG: Battle + Gear Shop</h1>
+  <div class="main-layout">
+    <div class="battle-area">
+      <div class="enemy-section" id="enemySection">
+        <div id="enemyInfo"></div>
+        <div class="event-log-container">
+          <div id="eventLog"></div>
+        </div>
+      </div>
+      <div class="slot-section">
+        <div class="stats" id="stats"></div>
+        <div id="specialAbility"></div>
+        <div id="gear"></div>
+        <div class="battle-stats" id="battleStats"></div>
+        <div class="turn-label" id="turnLabel"></div>
+        <div class="slots" id="slots"></div>
+        <button class="btn" id="spinBtn" onclick="playerTurn()">Spin (Player's Turn)</button>
+        <button class="btn" onclick="showStats()">Show Stats</button>
+        <button class="btn" onclick="restartGame()">Restart Game</button>
+        <div class="messages" id="messages"></div>
+      </div>
+    </div>
+    <div class="shop-area">
+      <button class="btn" onclick="toggleShop()" style="width:90%;margin:0 0 12px 0;">Toggle Shop</button>
+      <div id="shop"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- Constants ---
+    const BOARD_SIZE = 3; // 3 rows, 3 cols
+    const NUM_REELS = BOARD_SIZE * BOARD_SIZE;
+    const WILD_SYMBOL = "🃏 Wild";
+    const SYMBOLS = ["🗡️ Sword", "🛡️ Shield", "🧪 Potion", "👾 Monster", "💰 Treasure", WILD_SYMBOL];
+    // Twemoji slime (reliable emoji CDN)
+    const SLIME_IMG = "https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1fab7.png";
+    const ENEMY_LIST = [
+      { name: "Goblin", img: "https://em-content.zobj.net/thumbs/240/apple/354/goblin_1f9dd.png" },
+      { name: "Skeleton", img: "https://em-content.zobj.net/thumbs/240/apple/354/skull_1f480.png" },
+      { name: "Slime", img: SLIME_IMG },
+      { name: "Orc", img: "https://em-content.zobj.net/thumbs/240/apple/354/ogre_1f479.png" },
+      { name: "Dragon", img: "https://em-content.zobj.net/thumbs/240/apple/354/dragon_1f409.png" }
+    ];
+    const SHOP_IMAGES = {
+      "Boots of Second Chance": "👢",
+      "Ring of Riches": "💍",
+      "Amulet of Vitality": "🧿",
+      "Sword of Fury": "⚔️",
+      "Cloak of Stealth": "🧥",
+      "Healing Potion": "🧪",
+      "Lucky Dice": "🎲",
+      "Mystic Feather": "🪶",
+      "Mirror Shield": "🛡️",
+      "Bomb": "💣",
+      "Hourglass of Speed": "⏳",
+      "Scroll of Wisdom": "📜",
+      "Lantern of Sight": "🏮",
+      "Gem of Power": "💎",
+      "Boots of Quickness": "🥾",
+      "Pendant of Power": "🔮",
+      "Shield of Thorns": "🌵",
+      "Crown of Fortune": "👑"
+    };
+
+    // --- Hero Abilities ---
+    const HERO_ABILITIES = [
+      { name: "Lucky Strike", effect: "lucky_strike", desc: "Sword lines deal double damage." },
+      { name: "Potion Master", effect: "potion_master", desc: "Potion lines heal double HP." },
+      { name: "Fortune's Favor", effect: "fortunes_favor", desc: "Every match gives 10 extra gold." },
+      { name: "Shield Mastery", effect: "shield_mastery", desc: "Shield lines give 10 extra shield." },
+      { name: "Quick Recovery", effect: "quick_recovery", desc: "Every turn, heal 4 HP automatically." },
+      { name: "Monster Slayer", effect: "monster_slayer", desc: "Monster lines deal 12 damage to the enemy." },
+      { name: "Treasure Magnet", effect: "treasure_magnet", desc: "Treasure lines always give max gold (40 + gear bonuses)." },
+      { name: "Spin Surge", effect: "spin_surge", desc: "Every 3rd spin gives you an extra spin immediately." }
+    ];
+
+    // --- Shop Items ---
+    const SHOP_ITEMS = [
+      {
+        name: "Healing Potion",
+        cost: 35,
+        desc: "Use once to instantly heal 40 HP.",
+        effect: "healing_potion",
+        owned: false,
+        oneTime: true,
+        used: false,
+        img: SHOP_IMAGES["Healing Potion"]
+      },
+      {
+        name: "Boots of Second Chance",
+        cost: 45,
+        desc: "Lets you spin twice in one turn!",
+        effect: "reroll",
+        owned: false,
+        img: SHOP_IMAGES["Boots of Second Chance"]
+      },
+      {
+        name: "Ring of Riches",
+        cost: 60,
+        desc: "Whenever you find Treasure, gain +10 extra gold.",
+        effect: "bonus_gold",
+        owned: false,
+        img: SHOP_IMAGES["Ring of Riches"]
+      },
+      {
+        name: "Amulet of Vitality",
+        cost: 75,
+        desc: "Each Potion line heals +4 extra HP.",
+        effect: "bonus_heal",
+        owned: false,
+        img: SHOP_IMAGES["Amulet of Vitality"]
+      },
+      {
+        name: "Sword of Fury",
+        cost: 90,
+        desc: "Sword lines deal +8 extra damage.",
+        effect: "bonus_attack",
+        owned: false,
+        img: SHOP_IMAGES["Sword of Fury"]
+      },
+      {
+        name: "Cloak of Stealth",
+        cost: 100,
+        desc: "Monster lines no longer harm you.",
+        effect: "ignore_monster",
+        owned: false,
+        img: SHOP_IMAGES["Cloak of Stealth"]
+      },
+      {
+        name: "Lucky Dice",
+        cost: 65,
+        desc: "Once per battle, all matches double their effects.",
+        effect: "lucky_dice",
+        owned: false,
+        used: false,
+        img: SHOP_IMAGES["Lucky Dice"]
+      },
+      {
+        name: "Mystic Feather",
+        cost: 110,
+        desc: "Once per battle, revive from 0 HP with 60 HP.",
+        effect: "mystic_feather",
+        owned: false,
+        used: false,
+        img: SHOP_IMAGES["Mystic Feather"]
+      },
+      {
+        name: "Mirror Shield",
+        cost: 120,
+        desc: "Reflects first enemy attack each battle back at them.",
+        effect: "mirror_shield",
+        owned: false,
+        used: false,
+        img: SHOP_IMAGES["Mirror Shield"]
+      },
+      {
+        name: "Bomb",
+        cost: 70,
+        desc: "Use once to deal 40 damage to the enemy instantly.",
+        effect: "bomb",
+        owned: false,
+        oneTime: true,
+        used: false,
+        img: SHOP_IMAGES["Bomb"]
+      },
+      {
+        name: "Hourglass of Speed",
+        cost: 80,
+        desc: "Once per battle, skip the enemy's next turn.",
+        effect: "hourglass",
+        owned: false,
+        used: false,
+        img: SHOP_IMAGES["Hourglass of Speed"]
+      },
+      {
+        name: "Scroll of Wisdom",
+        cost: 95,
+        desc: "Once per battle, reveal the next enemy's stats before fighting.",
+        effect: "wisdom",
+        owned: false,
+        used: false,
+        img: SHOP_IMAGES["Scroll of Wisdom"]
+      },
+      {
+        name: "Lantern of Sight",
+        cost: 115,
+        desc: "See which lines will pay out before spinning (visual hint).",
+        effect: "lantern",
+        owned: false,
+        img: SHOP_IMAGES["Lantern of Sight"]
+      },
+      {
+        name: "Gem of Power",
+        cost: 150,
+        desc: "All match rewards are increased by 10 gold and 2 damage.",
+        effect: "gem_power",
+        owned: false,
+        img: SHOP_IMAGES["Gem of Power"]
+      },
+      {
+        name: "Boots of Quickness",
+        cost: 85,
+        desc: "Start each battle with +10 shield.",
+        effect: "start_shield",
+        owned: false,
+        img: SHOP_IMAGES["Boots of Quickness"]
+      },
+      {
+        name: "Pendant of Power",
+        cost: 105,
+        desc: "Start each battle with +20 HP.",
+        effect: "start_hp",
+        owned: false,
+        img: SHOP_IMAGES["Pendant of Power"]
+      },
+      {
+        name: "Shield of Thorns",
+        cost: 130,
+        desc: "Every time you block damage, attacker takes 6 damage.",
+        effect: "thorns",
+        owned: false,
+        img: SHOP_IMAGES["Shield of Thorns"]
+      },
+      {
+        name: "Crown of Fortune",
+        cost: 200,
+        desc: "Gain 2 extra gold for every spin.",
+        effect: "spin_gold",
+        owned: false,
+        img: SHOP_IMAGES["Crown of Fortune"]
+      }
+    ];
+
+    function gearHas(effect) {
+      return SHOP_ITEMS.some(item => item.owned && item.effect === effect);
+    }
+    function getShopImg(item) {
+      return item && item.img ? item.img : "❔";
+    }
+    function showShop() {
+      let html = `<h3>Shop</h3><div class="shop-items-list">`;
+      const sorted = [...SHOP_ITEMS].sort((a, b) => a.cost - b.cost);
+      for (let i = 0; i < sorted.length; i++) {
+        const item = sorted[i];
+        html += `<div class="shop-item">
+          <span class="shop-img">${getShopImg(item)}</span>
+          <span class="shop-name">${item && item.name ? item.name : "???"}</span>
+          <span>${item && item.desc ? item.desc : ""} <b>[${item && item.cost ? item.cost : "??"} Gold]</b></span>
+          ${item.owned ? `<span style="color:#fa0;font-weight:bold;">Owned</span>`
+            : `<button class="btn" onclick="buyGearByName('${item.name}')">Buy</button>`}
+        </div>`;
+      }
+      html += `</div>`;
+      document.getElementById("shop").innerHTML = html;
+    }
+    function buyGearByName(name) {
+      const item = SHOP_ITEMS.find(i => i.name === name);
+      if (!item || item.owned) return;
+      if (player.gold < item.cost) {
+        logEvent(`Not enough gold to buy ${item.name}.`);
+        return;
+      }
+      player.gold -= item.cost;
+      item.owned = true;
+      if ('used' in item) item.used = false;
+      logEvent(`Bought ${item.name} for ${item.cost} gold.`);
+      showShop();
+      showGear();
+      updateStats();
+    }
+
+    // --- Game state ---
+    let player = {}, enemy = {}, enemyType = 0;
+    let spinning = false, inBattle = true, turn = "player";
+    let eventLog = [], shopVisible = true, bootsDoubleSpinUsed = false;
+    let spinCount = 0, heroAbility = null;
+
+    function showBattleComponent() {
+      const enemyObj = ENEMY_LIST[enemyType % ENEMY_LIST.length];
+      let html = `
+        <img class="enemy-img" src="${enemyObj.img}" alt="${enemyObj.name}" />
+        <div class="enemy-data">
+          <div style="font-size:1.15em;margin-bottom:5px;">
+            <span style="color:#fa0;font-weight:bold;">${enemyObj.name}</span>
+          </div>
+          <div>
+            <span class="enemy">HP: ${enemy.hp}/${enemy.maxHp}</span><br>
+            <span>Attack: ${enemy.atk}</span>
+          </div>
+        </div>
+      `;
+      document.getElementById("enemyInfo").innerHTML = html;
+    }
+    function logEvent(txt) {
+      const now = new Date();
+      const stamp = now.toLocaleTimeString();
+      eventLog.push(`<b>[${stamp}]</b> ${txt}`);
+      updateLog();
+    }
+    function updateLog() {
+      document.getElementById("eventLog").innerHTML = eventLog.slice(-16).join("<br>");
+    }
+    function updateStats() {
+      document.getElementById("stats").innerHTML =
+        `<span class="stat-label">HP:</span> ${player.hp}/${player.maxHp} &nbsp; 
+         <span class="stat-label">XP:</span> ${player.xp} &nbsp; 
+         <span class="stat-label">Level:</span> ${player.level} &nbsp; 
+         <span class="stat-label">Gold:</span> ${player.gold}`;
+      document.getElementById("battleStats").innerHTML =
+        `<span class="enemy"><b>${enemy.name}</b> HP: ${enemy.hp}/${enemy.maxHp}</span>`;
+      showBattleComponent();
+    }
+    function showSpecialAbility() {
+      if (heroAbility) {
+        document.getElementById("specialAbility").innerHTML =
+          `<b>Special Ability:</b> ${heroAbility.name}<br><i>${heroAbility.desc}</i>`;
+      } else {
+        document.getElementById("specialAbility").innerHTML = "";
+      }
+    }
+    function showGear() {
+      const gearDiv = document.getElementById("gear");
+      const gearList = SHOP_ITEMS.filter(i => i.owned);
+      let html = `<h3>Equipped Gear</h3>`;
+      if (!gearList.length) html += `<div class="gear-item"><i>No gear equipped.</i></div>`;
+      else {
+        for (const gear of gearList) {
+          html += `<div class="gear-item">• <span style="font-size:1.5em">${getShopImg(gear)}</span> <b>${gear.name}</b>: ${gear.desc}</div>`;
+        }
+      }
+      gearDiv.innerHTML = html;
+    }
+    function toggleShop() {
+      shopVisible = !shopVisible;
+      document.getElementById("shop").style.display = shopVisible ? "block" : "none";
+    }
+
+    // --- Create slot grid dynamically
+    function createSlotGrid() {
+      const slotsDiv = document.getElementById("slots");
+      slotsDiv.innerHTML = "";
+      for (let i = 0; i < NUM_REELS; i++) {
+        const d = document.createElement("div");
+        d.className = "reel";
+        d.id = `reel${i}`;
+        d.innerHTML = `<span>?</span>`;
+        slotsDiv.appendChild(d);
+      }
+    }
+
+    function initPlayer() {
+      player = {
+        name: "Hero",
+        hp: 60,
+        maxHp: 120,
+        xp: 0,
+        level: 1,
+        gold: 0,
+        alive: true,
+        shield: 0,
+        rerollUsed: false
+      };
+      for (const gear of SHOP_ITEMS) {
+        gear.owned = false;
+        if ('used' in gear) gear.used = false;
+      }
+      // --- Random Ability ---
+      heroAbility = HERO_ABILITIES[Math.floor(Math.random() * HERO_ABILITIES.length)];
+      showSpecialAbility();
+      spinCount = 0;
+      logEvent(`You start with the special ability: "${heroAbility.name}" - ${heroAbility.desc}`);
+    }
+
+    function initEnemy() {
+      enemyType = Math.floor(Math.random() * ENEMY_LIST.length);
+      const enemyObj = ENEMY_LIST[enemyType];
+      enemy = {
+        name: enemyObj.name,
+        img: enemyObj.img,
+        hp: 24 + player.level * 6 + enemyType * 12,
+        maxHp: 24 + player.level * 6 + enemyType * 12,
+        atk: Math.max(2, player.level * 2 + 2 + enemyType),
+        alive: true
+      };
+      if (gearHas("start_shield")) player.shield = (player.shield || 0) + 10;
+      if (gearHas("start_hp")) player.hp = Math.min(player.maxHp, player.hp + 20);
+      showBattleComponent();
+    }
+
+    function levelUp() {
+      player.level += 1;
+      player.maxHp += 8;
+      player.hp = player.maxHp;
+      logEvent(`🎉 You leveled up! Now level ${player.level}. HP increased to ${player.maxHp}.`);
+      document.getElementById("messages").innerText = `🎉 Level up! You are now level ${player.level}! HP increased to ${player.maxHp}.`;
+    }
+
+    function playerTurn(extraSpin = false) {
+      if (!player.alive || spinning || !inBattle || turn !== "player") return;
+      spinning = true;
+      document.getElementById("spinBtn").disabled = true;
+      document.getElementById("turnLabel").innerText = "Player's Turn";
+      if (gearHas("spin_gold")) player.gold += 2;
+      if (!extraSpin) spinCount++;
+      logEvent(`<b>Player's Turn</b>${extraSpin ? " (Spin Surge!)" : ""}`);
+
+      // Passive ability: quick_recovery
+      if (heroAbility && heroAbility.effect === "quick_recovery") {
+        player.hp = Math.min(player.hp + 4, player.maxHp);
+        logEvent("Your Quick Recovery heals you for 4 HP.");
+      }
+
+      for (let i = 0; i < NUM_REELS; i++) document.getElementById(`reel${i}`).classList.remove('payline');
+      const reels = [];
+      let intervals = [];
+      for (let i = 0; i < NUM_REELS; i++) {
+        reels[i] = document.getElementById(`reel${i}`);
+        reels[i].classList.add('spinning');
+        intervals[i] = setInterval(() => {
+          const symbol = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+          reels[i].querySelector('span').innerText = symbol;
+          if (symbol === WILD_SYMBOL) reels[i].querySelector('span').className = "wild";
+          else reels[i].querySelector('span').className = "";
+        }, 60 + (i % BOARD_SIZE) * 30);
+      }
+      function stopReel(idx, delay) {
+        setTimeout(() => {
+          clearInterval(intervals[idx]);
+          reels[idx].classList.remove('spinning');
+          const symbol = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+          let span = reels[idx].querySelector('span');
+          span.innerText = symbol;
+          span.className = symbol === WILD_SYMBOL ? "wild" : "";
+          if (idx === NUM_REELS - 1) {
+            setTimeout(() => {
+              const finalGrid = [];
+              for (let i = 0; i < NUM_REELS; i++) finalGrid[i] = reels[i].querySelector('span').innerText;
+              const lines = getPaylines(finalGrid); // Now supports wildcards!
+              lines.forEach(line => line.forEach(i => reels[i].classList.add('payline')));
+              resolvePlayerSpin(finalGrid, lines, false);
+              updateStats();
+              spinning = false;
+              if (gearHas("reroll") && !bootsDoubleSpinUsed && !extraSpin) {
+                bootsDoubleSpinUsed = true;
+                logEvent("👢 Boots of Second Chance activate! You spin again immediately!");
+                setTimeout(() => {
+                  playerTurn(true);
+                }, 900);
+                return;
+              } else {
+                bootsDoubleSpinUsed = false;
+              }
+              if (enemy.hp <= 0) {
+                enemy.alive = false;
+                endBattle(true);
+                return;
+              }
+              if (player.hp <= 0) {
+                player.alive = false;
+                endBattle(false);
+                return;
+              }
+              if (
+                heroAbility && heroAbility.effect === "spin_surge" &&
+                spinCount % 3 === 0 && !extraSpin
+              ) {
+                logEvent("Spin Surge activates! You get an extra spin!");
+                setTimeout(() => playerTurn(true), 800);
+                return;
+              }
+              turn = "enemy";
+              document.getElementById("spinBtn").disabled = true;
+              setTimeout(enemyTurn, 1000);
+            }, 700);
+          }
+        }, delay);
+      }
+      // stagger stop for all 9 reels
+      for (let i = 0; i < NUM_REELS; i++) {
+        stopReel(i, 750 + (i % BOARD_SIZE) * 50 + Math.floor(i / BOARD_SIZE) * 70);
+      }
+    }
+
+    // --- Paylines for 3x3 (rows, columns, both diagonals) with Wildcard support
+    function getPaylines(grid) {
+      const lines = [];
+      function lineMatches(indices) {
+        let ref = null;
+        for (let i of indices) if (grid[i] !== WILD_SYMBOL) { ref = grid[i]; break; }
+        if (!ref) return false; // all wilds: ignore
+        return indices.every(i => grid[i] === ref || grid[i] === WILD_SYMBOL);
+      }
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        const row = [];
+        for (let c = 0; c < BOARD_SIZE; c++) row.push(r * BOARD_SIZE + c);
+        if (lineMatches(row)) lines.push(row);
+      }
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        const col = [];
+        for (let r = 0; r < BOARD_SIZE; r++) col.push(r * BOARD_SIZE + c);
+        if (lineMatches(col)) lines.push(col);
+      }
+      const diag1 = [];
+      for (let i = 0; i < BOARD_SIZE; i++) diag1.push(i * BOARD_SIZE + i);
+      if (lineMatches(diag1)) lines.push(diag1);
+      const diag2 = [];
+      for (let i = 0; i < BOARD_SIZE; i++) diag2.push(i * BOARD_SIZE + (BOARD_SIZE - 1 - i));
+      if (lineMatches(diag2)) lines.push(diag2);
+      return lines;
+    }
+
+    // --- 10 Gold Per Match & HERO ABILITY EFFECTS ---
+    function resolvePlayerSpin(grid, lines, isReroll) {
+      let msg = "";
+      let damage = 0, heal = 0, gold = 0;
+      for (const line of lines) {
+        let refSymbol = null;
+        for (let i of line) if (grid[i] !== WILD_SYMBOL) { refSymbol = grid[i]; break; }
+        if (!refSymbol) continue; // all wilds, skip
+        gold += 10; // 10 gold per match!
+        msg += "+10 Gold for matching line!\n";
+        if (refSymbol.includes("Sword")) {
+          let base = 14;
+          let bonus = gearHas("bonus_attack") ? 8 : 0;
+          let gemBoost = gearHas("gem_power") ? 2 : 0;
+          if (heroAbility && heroAbility.effect === "lucky_strike") base *= 2;
+          damage += (base + bonus + gemBoost);
+          msg += "Sword line! You deal " + (base+bonus+gemBoost) + " damage.\n";
+        } else if (refSymbol.includes("Potion")) {
+          let base = 12;
+          let bonus = gearHas("bonus_heal") ? 4 : 0;
+          if (heroAbility && heroAbility.effect === "potion_master") base *= 2;
+          heal += (base + bonus);
+          msg += "Potion line! You heal " + (base+bonus) + " HP.\n";
+        } else if (refSymbol.includes("Treasure")) {
+          let base = 20;
+          let extra = gearHas("bonus_gold") ? 10 : 0;
+          let gemGold = gearHas("gem_power") ? 10 : 0;
+          if (heroAbility && heroAbility.effect === "fortunes_favor") extra += 10;
+          if (heroAbility && heroAbility.effect === "treasure_magnet") base = 40;
+          gold += (base + extra + gemGold);
+          msg += "Treasure line! You gain " + (base+extra+gemGold) + " gold.\n";
+        } else if (refSymbol.includes("Shield")) {
+          let base = 10;
+          let shieldBonus = gearHas("start_shield") ? 4 : 0;
+          if (heroAbility && heroAbility.effect === "shield_mastery") base += 10;
+          player.shield = (player.shield||0) + (base + shieldBonus);
+          msg += "Shield line! You gain " + (base+shieldBonus) + " shield.\n";
+        } else if (refSymbol.includes("Monster")) {
+          if (heroAbility && heroAbility.effect === "monster_slayer") {
+            damage += 12;
+            msg += "Monster Slayer! Monster line deals 12 damage to enemy.\n";
+          }
+        }
+      }
+      enemy.hp = Math.max(0, enemy.hp - damage);
+      player.hp = Math.max(0, Math.min(player.hp + heal, player.maxHp));
+      player.gold += gold;
+      document.getElementById("messages").innerText = msg.trim() || "No matches!";
+    }
+
+    function enemyTurn() {
+      if (!enemy.alive || !inBattle || !player.alive) return;
+      document.getElementById("turnLabel").innerText = "Enemy's Turn";
+      document.getElementById("spinBtn").disabled = true;
+      let attack = enemy.atk;
+      let msg = `${enemy.name} attacks! `;
+      let shield = player.shield || 0;
+      if (shield > 0) {
+        let blocked = Math.min(shield, attack);
+        attack -= blocked;
+        player.shield -= blocked;
+        msg += `You block ${blocked} damage! `;
+        if (gearHas("thorns")) {
+          enemy.hp = Math.max(0, enemy.hp - 6);
+          msg += "Thorns deal 6 damage to attacker!";
+        }
+      }
+      player.hp = Math.max(0, player.hp - attack);
+      msg += `You take ${attack} damage.`;
+      logEvent(msg);
+      updateStats();
+      if (player.hp <= 0) {
+        player.alive = false;
+        endBattle(false);
+        return;
+      }
+      turn = "player";
+      document.getElementById("spinBtn").disabled = false;
+      document.getElementById("turnLabel").innerText = "Player's Turn";
+    }
+
+    function endBattle(victory) {
+      inBattle = false;
+      document.getElementById("spinBtn").disabled = true;
+      if (victory) {
+        let loot = Math.floor(Math.random() * 24) + 24;
+        player.gold += loot;
+        player.xp += 8;
+        player.rerollUsed = false;
+        document.getElementById("messages").innerText =
+          `Victory! You defeated the ${enemy.name}!\nYou gain ${loot} gold and 8 XP.`;
+        logEvent(`Victory! You defeated the ${enemy.name}.`);
+        logEvent(`Gained ${loot} gold and 8 XP.`);
+        if (player.xp >= player.level * 10) {
+          levelUp();
+        }
+        setTimeout(() => {
+          logEvent("A new enemy approaches!");
+          inBattle = true;
+          initEnemy();
+          updateStats();
+          turn = "player";
+          player.shield = 0;
+          player.rerollUsed = false;
+          document.getElementById("spinBtn").disabled = false;
+          document.getElementById("turnLabel").innerText = "Player's Turn";
+        }, 2000);
+      } else {
+        document.getElementById("messages").innerText =
+          `Defeat... The ${enemy.name} wins. Try again!`;
+        document.getElementById("turnLabel").innerText = "Game Over!";
+        logEvent(`Defeat... The ${enemy.name} wins.`);
+      }
+    }
+
+    function restartGame() {
+      eventLog = [];
+      bootsDoubleSpinUsed = false;
+      inBattle = true;
+      createSlotGrid();
+      initPlayer();
+      initEnemy();
+      updateStats();
+      showGear();
+      showSpecialAbility();
+      for (let i = 0; i < NUM_REELS; i++) {
+        document.getElementById(`reel${i}`).querySelector('span').innerText = "?";
+        document.getElementById(`reel${i}`).classList.remove('spinning', 'payline');
+        document.getElementById(`reel${i}`).querySelector('span').className = "";
+      }
+      document.getElementById("messages").innerText = "Game restarted! Battle begins!";
+      document.getElementById("turnLabel").innerText = "Player's Turn";
+      spinning = false;
+      turn = "player";
+      player.shield = 0;
+      player.rerollUsed = false;
+      spinCount = 0;
+      document.getElementById("spinBtn").disabled = false;
+      logEvent("Game restarted! Battle begins!");
+      showBattleComponent();
+      showShop();
+      document.getElementById("shop").style.display = shopVisible ? "block" : "none";
+    }
+
+    // Initialize on load
+    createSlotGrid();
+    restartGame();
+  </script>
+</body>
+</html>
